@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compass · Libbie Frost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--edge:1.73vw;--row:1.2;--gap:2.4em;--sidebar:17.1vw;--img-w:59vw;--gray:#9b9b9b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;padding:0;background:#fff;color:#000}
+body{font-family:"Nitti Grotesk","Karla",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:clamp(15px,1.62vw,21px);line-height:var(--row);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.45}
+nav{position:fixed;top:var(--edge);left:max(var(--edge),env(safe-area-inset-left,0px));bottom:var(--edge);width:calc(var(--sidebar) - var(--edge));padding-right:.5em;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav .group+.group{margin-top:var(--gap)}
+.name{font-weight:700}
+.here{font-weight:700}
+nav .links{margin-top:auto}
+main{padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) var(--edge) var(--sidebar)}
+.col{width:var(--img-w);max-width:100%}
+.intro{margin:0 0 1.2em}
+.updated{color:var(--gray);margin:var(--gap) 0 0}
+.item button{all:unset;cursor:pointer;display:flex;gap:.6em;width:100%;box-sizing:border-box}
+.item button:hover{opacity:.45}
+.item button:focus-visible{outline:1px solid #000;outline-offset:3px}
+.sign{width:1em;text-align:center}
+.panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.item.open .panel{grid-template-rows:1fr}
+.panel>div{overflow:hidden}
+.body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2em;padding:calc(var(--row)*1em) 0 var(--gap) 1.6em}
+.lines{list-style:none;margin:0;padding:0}
+.lines li+li{margin-top:calc(var(--row)*.5em)}
+.quotes{display:flex;flex-direction:column;gap:1.2em;color:var(--gray)}
+.quotes figure{margin:0}
+.quotes blockquote{margin:0;font-style:normal}
+.quotes figcaption{margin-top:.25em;font-style:normal}
+@media (max-width:700px){
+:root{--edge:18px;--sidebar:18px;--img-w:100%}
+body{font-size:17px}
+nav{position:static;width:auto;padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) 0 max(var(--edge),env(safe-area-inset-left,0px))}
+main{padding:var(--gap) max(var(--edge),env(safe-area-inset-right,0px)) 4em max(var(--edge),env(safe-area-inset-left,0px))}
+nav .links{margin-top:var(--gap)}
+.body{grid-template-columns:minmax(0,1fr);padding-left:1.6em;gap:1.4em}
+.quotes{order:-1}
+}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="group">
+    <ul>
+      <li class="name"><a href="/">libbie frost</a></li>
+    </ul>
+  </div>
+
+  <div class="group">
+    <ul>
+      <li><a href="https://creativeconviction.ai" target="_blank" rel="noopener">creative conviction</a></li>
+      <li><a href="https://www.bvp.com/team/libbie-frost" target="_blank" rel="noopener">investing</a></li>
+      <li><a href="https://libbiefrost.github.io/art/" target="_blank" rel="noopener">artwork</a></li>
+      <li><a href="https://docs.google.com/document/u/1/d/e/2PACX-1vTC82xpR-FTx9VLz0WmyQ1-TQmRNxQ2WXnXHIaz0VMUfkA_R1kuR4QDpi2cWK6SuL0ul6Dsoj8TbpfX/pub" target="_blank" rel="noopener">ins &amp; outs</a></li>
+      <li><a href="https://www.strava.com/athletes/106295961" target="_blank" rel="noopener">strava</a></li>
+      <li><a href="https://www.instagram.com/libbiecheeseburger/" target="_blank" rel="noopener">cheeseburgers</a></li>
+      <li class="here"><a href="/compass" aria-current="page">compass</a></li>
+    </ul>
+  </div>
+
+  <div class="group links">
+    <ul>
+      <li><a href="https://x.com/Libbiefrost" target="_blank" rel="noopener">twitter</a></li>
+      <li><a href="https://www.linkedin.com/in/libbie-frost-9a20b4195/" target="_blank" rel="noopener">linkedin</a></li>
+      <li><a href="mailto:libbiefrost@gmail.com">email</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+  <div class="col">
+    <p class="intro">This is my loose, work-in-progress personal compass for how I'd like to live my life.</p>
+    <div id="list"></div>
+    <p class="updated">last updated dec 2026</p>
+  </div>
+</main>
+
+<script>
+{
+const data=[
+{name:"career",lines:[
+"Find something that's uniquely your gift, then go be the best at it.",
+"Time is precious. Try not to waste yours or others'.",
+"You are who you spend time with. Choose wisely.",
+"I keep broad interests, but my scope stays within groups of ambitious people who care about solving big problems that can be a massive force for good.",
+"Embrace being competitive but best to play positive sum games. Celebrate others' successes and collaborate openly."],
+quotes:[
+["Find out who you are and do it on purpose.","Dolly Parton"],
+["Far and away the best prize that life offers is the chance to work hard at work worth doing.","Teddy Roosevelt"],
+["Success is peace of mind… in knowing you made the effort to become the best of which you are capable.","John Wooden"]]},
+{name:"health",lines:[
+"Exercise every day.",
+"Invest in your appearance. If you look good, you feel good.",
+"Have a race or challenge to work toward.",
+"Wear sunscreen daily.",
+"Keep spaces clean and tidy, and donate whatever doesn't bring joy.",
+"Follow sports, play sports. Many life lessons come from sports."],
+quotes:[
+["Pressure is a privilege.","Billie Jean King"],
+["Exercise gives you endorphins. Endorphins make you happy.","Elle Woods"],
+["When you're playing a point, it is the most important thing in the world. But when it's behind you, it's behind you.","Roger Federer"]]},
+{name:"relationships",lines:[
+"Don't forget to say I love you.",
+"If feeling guilty, apologize directly and quickly.",
+"If feeling bored, play a game.",
+"Establish and embrace traditions.",
+"Show up for your people. It's the small acts that mean the most.",
+"Send random thinking-of-you texts and notes.",
+"When feathers are ruffled, the first step is always to sleep on it.",
+"Laugh often and try not to take life too seriously."],
+quotes:[
+["People will forget what you said… but they will never forget how you made them feel.","Maya Angelou"],
+["Do right. Do your best. Treat others as you want to be treated.","Lou Holtz"],
+["Life moves pretty fast. If you don't stop and look around once in a while, you could miss it.","Ferris Bueller"]]},
+{name:"creativity",lines:[
+"Establish a daily creative routine you love.",
+"Reflect after your experiences, take a stance, and be able to defend it.",
+"Get really good at noticing and describing your surroundings. Beauty can be found anywhere.",
+"Ask why more.",
+"Make lists and frameworks.",
+"Find an analogy.",
+"Have multiple projects going at once. It lowers the urge to be a perfectionist.",
+"Yes, and..."],
+quotes:[
+["Inspiration exists, but it has to find you working.","Pablo Picasso"],
+["The important thing is not to stop questioning.","Albert Einstein"],
+["The way to get started is to quit talking and begin doing.","Walt Disney"]]},
+{name:"bigger picture",lines:[
+"Practice the virtues.",
+"I believe miracles happen all the time.",
+"Keep a gratitude journal, or list things off while falling asleep.",
+"Smile first and go first. Make small talk with strangers. Hold the door for someone.",
+"Pay it forward by teaching and mentoring."],
+quotes:[
+["Life's most persistent and urgent question is, 'What are you doing for others?'","Martin Luther King Jr."],
+["We can do no great things, only small things with great love.","Mother Teresa"],
+["The best way to find yourself is to lose yourself in the service of others.","Gandhi"],
+["Be a benefactor for someone else.","Warren Buffett"]]}
+];
+const esc=s=>s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const list=document.getElementById("list");
+list.innerHTML=data.map((d,i)=>`
+<div class="item">
+  <button aria-expanded="false" aria-controls="p${i}" id="b${i}"><span class="sign">+</span><span>${esc(d.name)}</span></button>
+  <div class="panel" id="p${i}" role="region" aria-labelledby="b${i}"><div>
+    <div class="body">
+      <ul class="lines">${d.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>
+      <div class="quotes">${d.quotes.map(q=>`<figure><blockquote>“${esc(q[0])}”</blockquote><figcaption>${esc(q[1])}</figcaption></figure>`).join("")}</div>
+    </div>
+  </div></div>
+</div>`).join("");
+list.querySelectorAll(".item button").forEach(b=>b.addEventListener("click",()=>{
+  const it=b.parentElement,open=!it.classList.contains("open");
+  it.classList.toggle("open",open);b.setAttribute("aria-expanded",open);
+  b.querySelector(".sign").textContent=open?"–":"+";
+}));
+}
+</script>
+
+</body>
+</html>
