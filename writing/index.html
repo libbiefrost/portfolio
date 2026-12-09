@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Writing · Libbie Frost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--edge:1.73vw;--row:1.2;--gap:2.4em;--sidebar:17.1vw;--img-w:59vw;--gray:#9b9b9b;--read:34em}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;padding:0;background:#fff;color:#000}
+body{font-family:"Nitti Grotesk","Karla",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:clamp(15px,1.62vw,21px);line-height:var(--row);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+a:hover{opacity:.45}
+nav{position:fixed;top:var(--edge);left:max(var(--edge),env(safe-area-inset-left,0px));bottom:var(--edge);width:calc(var(--sidebar) - var(--edge));padding-right:.5em;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav .group+.group{margin-top:var(--gap)}
+.name,.here{font-weight:700}
+nav .links{margin-top:auto}
+main{padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) var(--edge) var(--sidebar)}
+.col{width:var(--img-w);max-width:100%}
+.gray{color:var(--gray)}
+/* writing index */
+.posts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3em;row-gap:calc(var(--row)*.5em)}
+.posts li{display:contents}
+.posts .date{color:var(--gray);white-space:nowrap;text-align:left}
+/* article */
+article{max-width:var(--read)}
+article h1{font:inherit;margin:0}
+.meta{color:var(--gray);margin:0 0 var(--gap)}
+.meta a:hover{opacity:.45}
+.prose{line-height:1.45}
+.prose p,.prose ul,.prose blockquote{margin:0 0 1em}
+.prose h2{font:inherit;font-weight:700;margin:var(--gap) 0 1em}
+.prose ul{padding-left:1.2em}
+.prose li+li{margin-top:.5em}
+.prose blockquote{color:var(--gray);padding-left:1.2em;border-left:1px solid #e3e3e3}
+.prose a{text-decoration:underline;text-decoration-color:#c9c9c9;text-decoration-thickness:1px;text-underline-offset:.18em}
+.prose .embed a,.prose .note{color:var(--gray)}
+.prose .embed a{text-decoration:none}
+.back{margin:var(--gap) 0 0;color:var(--gray)}
+@media (max-width:700px){
+:root{--edge:18px;--sidebar:18px;--img-w:100%}
+body{font-size:17px}
+nav{position:static;width:auto;padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) 0 max(var(--edge),env(safe-area-inset-left,0px))}
+main{padding:var(--gap) max(var(--edge),env(safe-area-inset-right,0px)) 4em max(var(--edge),env(safe-area-inset-left,0px))}
+nav .links{margin-top:var(--gap)}
+.posts{grid-template-columns:minmax(0,1fr);row-gap:0}
+.posts .date{margin-bottom:1em}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="group">
+    <ul>
+      <li class="name"><a href="/">libbie frost</a></li>
+    </ul>
+  </div>
+
+  <div class="group">
+    <ul>
+      <li><a href="https://creativeconviction.ai" target="_blank" rel="noopener">creative conviction</a></li>
+      <li><a href="https://www.bvp.com/team/libbie-frost" target="_blank" rel="noopener">investing</a></li>
+      <li class="here"><a href="/writing/" aria-current="page">writing</a></li>
+      <li><a href="https://libbiefrost.github.io/art/" target="_blank" rel="noopener">artwork</a></li>
+      <li><a href="https://docs.google.com/document/u/1/d/e/2PACX-1vTC82xpR-FTx9VLz0WmyQ1-TQmRNxQ2WXnXHIaz0VMUfkA_R1kuR4QDpi2cWK6SuL0ul6Dsoj8TbpfX/pub" target="_blank" rel="noopener">ins &amp; outs</a></li>
+      <li><a href="https://www.strava.com/athletes/106295961" target="_blank" rel="noopener">strava</a></li>
+      <li><a href="https://www.instagram.com/libbiecheeseburger/" target="_blank" rel="noopener">cheeseburgers</a></li>
+      <li><a href="/compass">compass</a></li>
+    </ul>
+  </div>
+
+  <div class="group links">
+    <ul>
+      <li><a href="https://x.com/Libbiefrost" target="_blank" rel="noopener">twitter</a></li>
+      <li><a href="https://www.linkedin.com/in/libbie-frost-9a20b4195/" target="_blank" rel="noopener">linkedin</a></li>
+      <li><a href="mailto:libbiefrost@gmail.com">email</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+  <div class="col">
+    <ul class="posts">
+      <li><a href="/writing/data-room">Opening a data room should feel like unboxing an iPhone</a><span class="date">dec 8, 2026</span></li>
+      <li><a href="/writing/thank-you-buffett">Thank you Buffett</a><span class="date">dec 2, 2026</span></li>
+      <li><a href="/writing/anthropic-brand">A brand is a series of decisions. I studied Anthropic’s.</a><span class="date">nov 19, 2026</span></li>
+    </ul>
+  </div>
+</main>
+
+</body>
+</html>
