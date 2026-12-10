@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--edge:1.73vw;--row:1.2;--gap:2.4em;--sidebar:17.1vw;--img-w:59vw;--gray:#9b9b9b}
+:root{--edge:1.73vw;--row:1.2;--gap:2.4em;--gutter:1.5em;--sidebar:calc(var(--edge) + 8.7em + var(--gutter));--img-w:59vw;--gray:#9b9b9b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;padding:0;background:#fff;color:#000}
 body{font-family:"Nitti Grotesk","Karla",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-size:clamp(15px,1.62vw,21px);line-height:var(--row);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}
@@ -32,7 +32,7 @@ main{padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) var(--e
 .panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
 .item.open .panel{grid-template-rows:1fr}
 .panel>div{overflow:hidden}
-.body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2em;padding:calc(var(--row)*1em) 0 var(--gap) 1.6em}
+.body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--gutter);padding:calc(var(--row)*1em) 0 var(--gap) 1.6em}
 .lines{list-style:none;margin:0;padding:0}
 .lines li+li{margin-top:calc(var(--row)*.5em)}
 .quotes{display:flex;flex-direction:column;gap:1.2em;color:var(--gray)}

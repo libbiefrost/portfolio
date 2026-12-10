@@ -12,7 +12,8 @@
     --edge: 1.73vw;          /* left / top page inset */
     --row: 1.2;              /* line height, ~20px rows */
     --gap: 2.4em;            /* the "big spacing" between nav groups */
-    --sidebar: 17.1vw;       /* where the image begins */
+    --gutter: 1.5em;         /* space between the menu and the content */
+    --sidebar: calc(var(--edge) + 8.7em + var(--gutter));   /* menu width (widest item) plus gutter */
     --img-w: 59vw;           /* image width, as on the reference site */
   }
 
