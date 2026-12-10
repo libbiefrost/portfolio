@@ -558,13 +558,21 @@
       ctx.restore();
     }
 
-    function label(text, y, size, color){
+    // white text sits only inside a solid stretch of water (wall) in the maze: the 7-tile-wide strips
+    // in columns 7 to 13 of rows 9 and 11, just below the pen. it shrinks to fit so it never spills onto a path.
+    var LABEL_ROWS = [9, 11], LABEL_COL = 7, LABEL_SPAN = 7;
+    function label(text, slot, size, color){
+      var row = LABEL_ROWS[slot], room = (LABEL_SPAN - .6) * T;
+      size = Math.min(size, T * .8);
       ctx.save();
-      ctx.font = (size || Math.max(14, T * .62)) + 'px "Nitti Grotesk","Karla",-apple-system,"Helvetica Neue",Arial,sans-serif';
+      function font(){ ctx.font = size + 'px "Nitti Grotesk","Karla",-apple-system,"Helvetica Neue",Arial,sans-serif'; }
+      font();
+      var w = ctx.measureText(text).width;
+      if(w > room){ size = Math.max(7, size * room / w); font(); }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = color || '#fff';
-      ctx.fillText(text, W / 2, y);
+      ctx.fillText(text, ox + (LABEL_COL + LABEL_SPAN / 2) * T, oy + (row + .5) * T);
       ctx.restore();
     }
 
@@ -625,14 +633,14 @@
       });
       ctx.restore();
 
-      var fs = Math.max(13, T * .55);
+      var fs = Math.max(11, T * .55);
       if(state === 'over'){
-        label('game over \u00b7 ' + score, oy + 8.9 * T, fs);
-        label(touch ? 'tap to swim again' : 'space to swim again', oy + 10.1 * T, Math.max(12, T * .48), 'rgb(180,215,250)');
+        label('game over \u00b7 ' + score, 0, fs);
+        label(touch ? 'tap to swim again' : 'space to swim again', 1, Math.max(10, T * .48), 'rgb(180,215,250)');
       }else if(state === 'paused'){
-        label('paused', oy + 9.5 * T, fs);
+        label('paused', 0, fs);
       }else if(msg){
-        label(msg, oy + 9.5 * T, fs);
+        label(msg, 0, fs);
       }
     }
 
