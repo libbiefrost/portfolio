@@ -87,8 +87,8 @@
   // change these to retime it. times are minutes:seconds into the track; volumes run from 0 (silent) to 1 (full).
   var SOUND = {
     file:      'deep-end.mp3',
-    cueTitle:  '2:43',   // finishing the photo starts the track here, as "i'm off the deep end" fills in
-    cueGame:   '2:49',   // the game has surfaced by here
+    cueTitle:  '2:45',   // finishing the photo starts the track here, as "i'm off the deep end" fills in
+    cueGame:   '2:51',   // the game has surfaced by here
     trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
     fadeIn:    4,        // seconds the track takes to swell from soft to full at the lyrics
     title:     1,        // volume for the lyrics, once it has swelled
