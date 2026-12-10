@@ -106,23 +106,46 @@
 
   .frame{touch-action:none;}       /* a finger drag paints instead of scrolling */
 
+  /* karaoke lyrics: bold white words with a navy outline that fill with pool blue as they're "sung" */
   .deep-title{
     position:absolute;
     inset:0;
     display:flex;
     flex-direction:column;
     justify-content:center;
-    padding:0 8%;
-    background:#0b0b0c;
+    align-items:center;
+    gap:.25em;
+    padding:0 6%;
+    background:linear-gradient(#2f6fe0,#1f55c4);
     color:#fff;
     line-height:1.1;
     font-weight:700;
+    text-align:center;
     opacity:0;
-    transition:opacity .45s ease;
+    transition:opacity .35s ease;
+    overflow:hidden;
   }
   .deep-title p{margin:0;}
+  .deep-title .kw{position:relative;display:inline-block;}
+  .deep-title .kb,.deep-title .kf{
+    text-shadow:
+      -.05em -.05em 0 #0c1e54, .05em -.05em 0 #0c1e54, -.05em .05em 0 #0c1e54, .05em .05em 0 #0c1e54,
+      0 -.06em 0 #0c1e54, 0 .06em 0 #0c1e54, -.06em 0 0 #0c1e54, .06em 0 0 #0c1e54,
+      .05em .1em 0 rgba(12,30,84,.45);
+  }
+  .deep-title .kf{
+    position:absolute;
+    left:0;
+    top:0;
+    color:#7fd6ff;
+    clip-path:inset(-20% 100% -20% -10%);
+    transition-property:clip-path;
+    transition-timing-function:linear;
+  }
+  .deep-title.sing .kf{clip-path:inset(-20% -10% -20% -10%);}
   .deep-title.in{opacity:1;}
-  .deep-title.out{opacity:0;transition-duration:.9s;}
+  .deep-title .kg{position:absolute;inset:0;width:100%;height:100%;display:none;}
+  .deep-title.glitch .kg{display:block;}
 
   .deep-hud{
     display:flex;

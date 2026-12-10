@@ -132,7 +132,7 @@
       oy = Math.round((H - R * T) / 2);
       if(opts.repaint) opts.repaint();          // keep the painted pool in the margins
       bg = buildBackground();
-      if(card) card.style.fontSize = Math.round(Math.max(20, Math.min(76, W * .058))) + 'px';
+      if(card) card.style.fontSize = Math.round(Math.max(22, Math.min(92, W * .072))) + 'px';
     }
 
     // the maze itself: walls are the painted pool, cut into blocks; the lanes are deep water
@@ -435,9 +435,10 @@
       ctx.restore();
     }
 
-    function panel(y0, h){
-      ctx.fillStyle = 'rgba(8,22,64,.88)';
-      ctx.fillRect(ox + T, px(y0), C * T - 2 * T, px(h));
+    // a solid navy stripe across the whole picture, lined up exactly with maze rows
+    function stripe(row, rows){
+      ctx.fillStyle = NAVY;
+      ctx.fillRect(0, oy + row * T, W, rows * T);
     }
 
     function draw(){
@@ -497,19 +498,17 @@
       });
       ctx.restore();
 
-      var mid = oy + R * T / 2, line = Math.max(16, T * .9);
+      var fs = Math.max(13, T * .55);
       if(state === 'over'){
-        panel(mid - line * 1.7, line * 3.4);
-        label('game over · ' + score, mid - line * .55);
-        label(touch ? 'tap to swim again' : 'space to swim again', mid + line * .6, Math.max(12, T * .5), 'rgb(180,215,250)');
+        stripe(8, 3);
+        label('game over \u00b7 ' + score, oy + 8.9 * T, fs);
+        label(touch ? 'tap to swim again' : 'space to swim again', oy + 10.1 * T, Math.max(12, T * .48), 'rgb(180,215,250)');
       }else if(state === 'paused'){
-        panel(mid - line * .9, line * 1.8);
-        label('paused', mid);
+        stripe(9, 1);
+        label('paused', oy + 9.5 * T, fs);
       }else if(msg){
-        var my = oy + 9.5 * T, fs = Math.max(13, T * .55);
-        ctx.fillStyle = 'rgba(8,22,64,.88)';
-        ctx.fillRect(px(ox + 6.5 * T), px(my - T * .45), px(8 * T), px(T * .9));
-        label(msg, my, fs);
+        stripe(9, 1);
+        label(msg, oy + 9.5 * T, fs);
       }
     }
 
@@ -597,13 +596,19 @@
       card.parentNode && card.parentNode.removeChild(card);
       pad && pad.parentNode && pad.parentNode.removeChild(pad);
       timers.forEach(clearTimeout);
+      cancelAnimationFrame(glitchRaf);
       if(opts.onExit) opts.onExit();
     }
 
-    // ---------- the title card: big words on black, then they fade into the maze ----------
+    // ---------- the title card: karaoke lyrics on blue, a blue glitch, then the maze ----------
+    var LYRICS = ['i’m off the deep end', 'watch as i dive in'];
     var card = document.createElement('div');
     card.className = 'deep-title';
-    card.innerHTML = '<p>i\u2019m off the deep end,</p><p>watch as i dive in</p>';
+    card.innerHTML = LYRICS.map(function(l){
+      return '<p>' + l.split(' ').map(function(w){
+        return '<span class="kw"><span class="kb">' + w + '</span><span class="kf" aria-hidden="true">' + w + '</span></span>';
+      }).join(' ') + '</p>';
+    }).join('') + '<canvas class="kg" aria-hidden="true"></canvas>';
     frame.appendChild(card);
     layout();
     newGame();
@@ -611,16 +616,93 @@
     renderHud();
     raf = requestAnimationFrame(loop);
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.add('in'); }); });
-    var timers = [
-      setTimeout(function(){ card.classList.remove('in'); card.classList.add('out'); }, 2700),
-      setTimeout(function(){
-        if(card.parentNode) card.parentNode.removeChild(card);
+
+    // each word fills in, left to right, as if it were being sung
+    var WORD = 240, t = 500, timers = [];
+    card.querySelectorAll('p').forEach(function(p, li){
+      if(li) t += 260;
+      p.querySelectorAll('.kf').forEach(function(f){
+        f.style.transitionDuration = WORD + 'ms';
+        f.style.transitionDelay = t + 'ms';
+        t += WORD;
+      });
+    });
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.add('sing'); }); });
+
+    var GLITCH_AT = t + 450, GLITCH = 1000;
+    timers.push(setTimeout(function(){ if(running) glitch(); }, GLITCH_AT));
+
+    // about a second of broken signal in the site's blues, built from slices of the game underneath
+    function glitch(){
+      var g = card.querySelector('.kg'), gx = g.getContext('2d');
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      g.width = Math.round(W * dpr); g.height = Math.round(H * dpr);
+      gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gx.imageSmoothingEnabled = false;
+      card.classList.add('glitch');
+      var BLUES = ['rgb(12,30,84)', 'rgb(32,86,200)', 'rgb(60,140,230)', 'rgb(120,200,250)', 'rgb(220,240,255)', 'rgb(40,110,220)'];
+      var k = cv.width / W, start = null;
+      function rnd(a, b){ return a + Math.random() * (b - a); }
+      function frameG(ts){
         if(!running) return;
-        state = 'ready'; wait = 1.6;
-        msg = touch ? 'swipe to swim' : 'arrow keys to swim';
-        try{ cv.focus({preventScroll: true}); }catch(err){}
-      }, 3600)
-    ];
+        if(start === null) start = ts;
+        var p = (ts - start) / GLITCH;
+        if(p >= 1){ done(); return; }
+        var calm = Math.max(0, (p - .55) / .45);          // the signal settles toward the end
+        gx.fillStyle = BLUES[1];
+        gx.fillRect(0, 0, W, H);
+        gx.globalAlpha = .35 + calm * .65;
+        gx.drawImage(cv, 0, 0, W, H);
+        gx.globalAlpha = 1;
+        // torn horizontal slices of the scene, shoved sideways
+        var n = Math.round(18 * (1 - calm) + 3);
+        for(var i = 0; i < n; i++){
+          var y = rnd(0, H), h = rnd(2, H * .09), dx = rnd(-1, 1) * W * .12 * (1 - calm);
+          gx.drawImage(cv, 0, y * k, cv.width, h * k, dx, y, W, h);
+          if(Math.random() < .45){
+            gx.globalAlpha = rnd(.35, .8);
+            gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
+            gx.fillRect(dx < 0 ? 0 : dx, y, rnd(W * .2, W), h);
+            gx.globalAlpha = 1;
+          }
+        }
+        // smeared diagonal bands of colour
+        var bands = Math.round(4 * (1 - calm));
+        for(var j = 0; j < bands; j++){
+          var x0 = rnd(-W * .3, W), bw = rnd(W * .04, W * .16), sk = rnd(-.6, .6) * H;
+          gx.globalAlpha = rnd(.25, .55);
+          gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
+          gx.beginPath();
+          gx.moveTo(x0, 0); gx.lineTo(x0 + bw, 0); gx.lineTo(x0 + bw + sk, H); gx.lineTo(x0 + sk, H);
+          gx.closePath(); gx.fill();
+        }
+        gx.globalAlpha = 1;
+        // broken pixel rows
+        var bs = Math.max(4, Math.round(T / 3)), rowsN = Math.round(6 * (1 - calm));
+        for(var b2 = 0; b2 < rowsN; b2++){
+          var ry = Math.round(rnd(0, H) / bs) * bs;
+          for(var x = 0; x < W; x += bs){
+            if(Math.random() < .5) continue;
+            gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
+            gx.fillRect(x, ry, bs, bs);
+          }
+        }
+        // scanlines
+        gx.fillStyle = 'rgba(12,30,84,' + (.28 * (1 - calm) + .06) + ')';
+        for(var sy = 0; sy < H; sy += 3) gx.fillRect(0, sy, W, 1);
+        glitchRaf = requestAnimationFrame(frameG);
+      }
+      glitchRaf = requestAnimationFrame(frameG);
+    }
+    var glitchRaf = 0;
+
+    function done(){
+      if(card.parentNode) card.parentNode.removeChild(card);
+      if(!running) return;
+      state = 'ready'; wait = 1.6;
+      msg = touch ? 'swipe to swim' : 'arrow keys to swim';
+      try{ cv.focus({preventScroll: true}); }catch(err){}
+    }
 
     return {stop: stop};
   }
