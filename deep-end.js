@@ -783,7 +783,7 @@
       });
     });
 
-    var GAME_AT = Math.max(5000, (sound.cues.game - sound.cues.title) * 1000), GLITCH = 1000;
+    var GAME_AT = Math.max(5000, (sound.cues.game - sound.cues.title) * 1000), GLITCH = 500;      // the glitch is half a second, ending right as the game appears
     timers.push(setTimeout(function(){
       if(!running) return;
       sound.title(function(){
