@@ -98,6 +98,68 @@
     pointer-events:none;
   }
 
+  /* ---------- the deep end (the maze that wakes up once the pool is fully painted) ---------- */
+
+  .frame.deep-on{cursor:default;}
+  .frame.deep-on #px{pointer-events:auto;touch-action:none;outline:none;}
+
+  .frame{touch-action:none;}       /* a finger drag paints instead of scrolling */
+
+  .deep-title{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:0 8%;
+    background:#0b0b0c;
+    color:#fff;
+    line-height:1.1;
+    font-weight:700;
+    opacity:0;
+    transition:opacity .45s ease;
+  }
+  .deep-title p{margin:0;}
+  .deep-title.in{opacity:1;}
+  .deep-title.out{opacity:0;transition-duration:.9s;}
+
+  .deep-hud{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    gap:0 1em;
+    width:var(--img-w);
+    max-width:100%;
+    margin:.6em 0 0;
+  }
+
+  .deep-pad{
+    display:grid;
+    grid-template-columns:repeat(3,64px);
+    grid-template-rows:repeat(2,56px);
+    gap:6px;
+    justify-content:center;
+    width:var(--img-w);
+    max-width:100%;
+    margin:1em 0 0;
+  }
+  .deep-pad button{
+    font:inherit;
+    font-size:26px;
+    color:#000;
+    background:#f1f6fb;
+    border:0;
+    border-radius:0;
+    touch-action:none;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .deep-pad button:active{background:#cfe3f6;}
+  .deep-pad .dp-up{grid-column:2;grid-row:1;}
+  .deep-pad .dp-left{grid-column:1;grid-row:2;}
+  .deep-pad .dp-down{grid-column:2;grid-row:2;}
+  .deep-pad .dp-right{grid-column:3;grid-row:2;}
+
   /* ---------- mobile ---------- */
 
   @media (max-width:700px){
@@ -169,8 +231,11 @@
 
   var block = 12, cols = 0, rows = 0, W = 0, H = 0, data = null;
   var painted = Object.create(null);
-  var BRUSH = 1;              // brush radius, measured in blocks
+  var BRUSH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 2 : 1;   // brush radius in blocks, wider for fingers
   var lastX = null, lastY = null;
+  var count = 0;              // how many blocks are painted
+  var DONE = 0.97;            // share of blocks that counts as "the whole pool"
+  var game = null;
 
   function sample(){
     data = null;
@@ -200,6 +265,7 @@
     rows = Math.ceil(H / block);
     small.width = cols; small.height = rows;
     painted = Object.create(null);
+    count = 0;
     sample();
     return true;
   }
@@ -216,6 +282,7 @@
     var key = cx + ',' + cy;
     if(painted[key]) return;
     painted[key] = 1;
+    count++;
     var i = (cy * cols + cx) * 4;
     ctx.fillStyle = 'rgb(' + q(data[i]) + ',' + q(data[i+1]) + ',' + q(data[i+2]) + ')';
     ctx.fillRect(cx * block, cy * block, block, block);
@@ -230,7 +297,33 @@
     }
   }
 
+  function paintAll(){
+    for(var cy = 0; cy < rows; cy++) for(var cx = 0; cx < cols; cx++) cell(cx, cy);
+  }
+
+  // once the pool is (nearly) all painted, finish it off and dive into the maze
+  function check(){
+    if(game || !data || !window.DeepEnd || count < cols * rows * DONE) return;
+    game = 'waking';
+    paintAll();
+    setTimeout(function(){
+      lift();
+      game = window.DeepEnd.start({
+        frame: frame, canvas: cv, pool: pool,
+        repaint: function(){ build(); paintAll(); },
+        onExit: function(){
+          game = null;
+          ctx.clearRect(0, 0, W, H);
+          painted = Object.create(null);
+          count = 0;
+          lastX = lastY = null;
+        }
+      });
+    }, 600);
+  }
+
   function paint(e){
+    if(game) return;
     if(!W && !build()) return;
     var r = frame.getBoundingClientRect();
     var x = e.clientX - r.left, y = e.clientY - r.top;
@@ -243,14 +336,20 @@
     }
     stamp(x, y);
     lastX = x; lastY = y;
+    check();
   }
 
   frame.addEventListener('pointermove', paint);
   frame.addEventListener('pointerdown', paint);
-  frame.addEventListener('pointerleave', function(){ lastX = lastY = null; });
+  function lift(){ lastX = lastY = null; }
+  frame.addEventListener('pointerleave', lift);
+  frame.addEventListener('pointerup', lift);
+  frame.addEventListener('pointercancel', lift);
 
   // double click anywhere on the photo wipes it back to the photo
   frame.addEventListener('dblclick', function(){
+    if(game) return;
+    count = 0;
     ctx.clearRect(0, 0, W, H);
     painted = Object.create(null);
   });
@@ -260,11 +359,13 @@
 
   var t;
   window.addEventListener('resize', function(){
+    if(game) return;              // the maze handles its own resizing
     clearTimeout(t);
     t = setTimeout(build, 150);
   });
 })();
 </script>
+<script src="deep-end.js" defer></script>
 
 </body>
 </html>
