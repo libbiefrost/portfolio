@@ -603,7 +603,7 @@
     // ---------- the title card: big words on black, then they fade into the maze ----------
     var card = document.createElement('div');
     card.className = 'deep-title';
-    card.innerHTML = '<p>congrats, you painted the whole pool.</p><p>now it\u2019s time to swim.</p>';
+    card.innerHTML = '<p>i\u2019m off the deep end,</p><p>watch as i dive in</p>';
     frame.appendChild(card);
     layout();
     newGame();
