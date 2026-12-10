@@ -90,11 +90,12 @@
     cueTitle:  '2:45',   // finishing the photo starts the track here, as "i'm off the deep end" fills in
     cueGame:   '2:51',   // the game has surfaced by here
     trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
-    fadeIn:    4,        // seconds the track takes to swell from soft to full at the lyrics
-    title:     1,        // volume for the lyrics, once it has swelled
-    play:      .1,       // under the game, kept very quiet
-    paused:    .04,      // while paused
-    over:      .08       // on the game over screen
+    fadeIn:    5.5,      // seconds the track takes to swell from soft to its peak at the lyrics
+    title:     .5,       // peak volume for the lyrics, once it has swelled (never full)
+    play:      .2,       // under the game, kept quiet
+    drop:      1.5,      // seconds it takes to ease down from the peak to the game volume
+    paused:    .08,      // while paused
+    over:      .15       // on the game over screen
   };
 
   var sound = (function(){
@@ -197,9 +198,9 @@
         setTimeout(fire, 350);           // never hold the lyrics back for long
         setTimeout(function(){ if(phase === 'title' && on) setVol(SOUND.title, SOUND.fadeIn); }, 30);
       },
-      // rising out of the water: ease down to the quiet game level over the fade
-      surface: function(ms){ if(on && phase === 'title') setVol(SOUND.play, ms / 1000); },
-      game: function(){ phase = 'game'; phaseAt = now(); if(on){ setVol(SOUND.play, .4); go(); } },
+      // rising out of the water: the swell keeps going, and eases down once the game is in
+      surface: function(ms){},
+      game: function(){ phase = 'game'; phaseAt = now(); if(on){ setVol(SOUND.play, SOUND.drop); go(); } },
       // follows the game's state: playing, paused, game over
       state: function(st){
         if(phase !== 'game' || !on) return;
