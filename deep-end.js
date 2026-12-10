@@ -90,7 +90,8 @@
     cueTitle:  '2:45',   // finishing the photo starts the track here, as "i'm off the deep end" fills in
     cueGame:   '2:51',   // the game has surfaced by here
     trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
-    fadeIn:    5.5,      // seconds the track takes to swell from soft to its peak at the lyrics
+    leadIn:    1.2,      // seconds the track starts before cueTitle, so the swell is already under way when the words appear
+    fadeIn:    5.5,      // seconds the track takes to swell from silent to its peak, counted from the lead-in
     title:     .5,       // peak volume for the lyrics, once it has swelled (never full)
     play:      .2,       // under the game, kept quiet
     drop:      1.5,      // seconds it takes to ease down from the peak to the game volume
@@ -101,6 +102,7 @@
   var sound = (function(){
     function secs(v){ var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
     var CUE_T = secs(SOUND.cueTitle), CUE_G = secs(SOUND.cueGame), END = secs(SOUND.trackEnd);
+    var LEAD = Math.max(0, Math.min(CUE_T, +SOUND.leadIn || 0));
     var audio = null, ac = null, gain = null, ok = typeof Audio !== 'undefined';
     var on = false, phase = 'idle', vol = 0, phaseAt = 0, hidden = false;
 
@@ -148,7 +150,7 @@
       return CUE_G + el % Math.max(1, END - CUE_G);
     }
     // the volume for this moment of the lyrics' swell
-    function titleVol(){ return SOUND.title * Math.min(1, .08 + (now() - phaseAt) / 1000 / SOUND.fadeIn); }
+    function titleVol(){ return SOUND.title * Math.max(0, Math.min(1, ((now() - phaseAt) / 1000 + LEAD) / SOUND.fadeIn)); }
 
     function go(){
       if(!audio || !ok || !on || hidden) return null;
@@ -179,23 +181,30 @@
         if(!on){ quiet(); return; }
         init();
         if(ac && ac.state === 'suspended') ac.resume();
-        if(phase === 'title'){ seek(position()); go(); setVol(titleVol(), .3); setVol(SOUND.title, Math.max(.3, SOUND.fadeIn - (now() - phaseAt) / 1000)); }
+        if(phase === 'title'){ seek(position()); go(); setVol(titleVol(), .3); setVol(SOUND.title, Math.max(.3, SOUND.fadeIn - LEAD - (now() - phaseAt) / 1000)); }
         else if(phase === 'game'){ seek(position()); go(); setVol(SOUND.play, .6); }
       },
-      // the photo is done: start the track at the lyric cue, swelling from soft to full.
-      // onStart runs when the track is there (straight away when sound is off).
+      // seconds the lyrics wait for the track's lead-in (none when sound is off)
+      lead: function(){ return on && ok ? LEAD : 0; },
+      // the photo is done: start the track a little before the lyric cue, swelling up from silence.
+      // onStart runs when the track reaches cueTitle (straight away when sound is off).
       title: function(onStart){
-        phase = 'title'; phaseAt = now();
+        phase = 'title'; phaseAt = now() + LEAD * 1000;
         var fired = false;
         function fire(){ if(!fired){ fired = true; phaseAt = now(); onStart(); } }
         if(!on){ fire(); return; }
         init();
         if(!audio || !ok){ fire(); return; }
-        setVol(SOUND.title * .08, .02);
-        seek(CUE_T);
+        setVol(0, .02);
+        seek(CUE_T - LEAD);
+        // follow the track's own clock, so the words land with the song
+        function watch(){
+          if(fired || phase !== 'title') return;
+          if(audio.currentTime >= CUE_T - .03) fire(); else setTimeout(watch, 20);
+        }
         var pr = go();
-        if(pr && pr.then) pr.then(fire, fire); else fire();
-        setTimeout(fire, 350);           // never hold the lyrics back for long
+        if(pr && pr.then) pr.then(watch, fire); else watch();
+        setTimeout(fire, LEAD * 1000 + 400);   // never hold the lyrics back for long
         setTimeout(function(){ if(phase === 'title' && on) setVol(SOUND.title, SOUND.fadeIn); }, 30);
       },
       // rising out of the water: the swell keeps going, and eases down once the game is in
@@ -776,7 +785,7 @@
         card.classList.add('sing');
         timers.push(setTimeout(function(){ if(running) rise(); }, GAME_AT - RISE));
       });
-    }, 450));                                       // once the blue card has faded in
+    }, Math.max(0, 450 - sound.lead() * 1000)));    // once the blue card has faded in; with sound on, the song starts as it fades in
 
     // coming up out of the water: the blue card brightens, blurs and drifts up as it fades,
     // while the maze underneath comes into focus like the surface does when you break through it
