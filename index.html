@@ -254,7 +254,7 @@
 
   var block = 12, cols = 0, rows = 0, W = 0, H = 0, data = null;
   var painted = Object.create(null);
-  var BRUSH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 2 : 1;   // brush radius in blocks, wider for fingers
+  var BRUSH = 2;              // brush radius in blocks, the same wide brush for mouse and finger
   var lastX = null, lastY = null;
   var count = 0;              // how many blocks are painted
   var DONE = 0.97;            // share of blocks that counts as "the whole pool"

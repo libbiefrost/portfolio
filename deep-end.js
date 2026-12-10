@@ -435,12 +435,6 @@
       ctx.restore();
     }
 
-    // a solid navy stripe across the whole picture, lined up exactly with maze rows
-    function stripe(row, rows){
-      ctx.fillStyle = NAVY;
-      ctx.fillRect(0, oy + row * T, W, rows * T);
-    }
-
     function draw(){
       ctx.clearRect(ox, oy, C * T, R * T);
       if(bg) ctx.drawImage(bg, ox, oy, C * T, R * T);
@@ -500,14 +494,11 @@
 
       var fs = Math.max(13, T * .55);
       if(state === 'over'){
-        stripe(8, 3);
         label('game over \u00b7 ' + score, oy + 8.9 * T, fs);
         label(touch ? 'tap to swim again' : 'space to swim again', oy + 10.1 * T, Math.max(12, T * .48), 'rgb(180,215,250)');
       }else if(state === 'paused'){
-        stripe(9, 1);
         label('paused', oy + 9.5 * T, fs);
       }else if(msg){
-        stripe(9, 1);
         label(msg, oy + 9.5 * T, fs);
       }
     }
@@ -617,14 +608,21 @@
     raf = requestAnimationFrame(loop);
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.add('in'); }); });
 
-    // each word fills in, left to right, as if it were being sung
-    var WORD = 240, t = 500, timers = [];
+    // each word fills in on the beat of the chorus: 96 bpm, so a beat is 625 ms and an eighth is about 312.
+    // each line is one bar: three quick eighths, a word on the beat, then the last word held.
+    var BEAT = 625, E = BEAT / 2, LEAD = 500, timers = [];
+    var SUNG = [
+      [[0, E], [E, E], [2 * E, E], [3 * E, BEAT], [3 * E + BEAT, 1.3 * BEAT]],   // i'm  off  the  deep  end...
+      [[0, E], [E, E], [2 * E, E], [3 * E, BEAT], [3 * E + BEAT, 1.3 * BEAT]]    // watch  as  i  dive  in...
+    ];
+    var t = LEAD;
     card.querySelectorAll('p').forEach(function(p, li){
-      if(li) t += 260;
-      p.querySelectorAll('.kf').forEach(function(f){
-        f.style.transitionDuration = WORD + 'ms';
-        f.style.transitionDelay = t + 'ms';
-        t += WORD;
+      var bar = LEAD + li * 4 * BEAT;
+      p.querySelectorAll('.kf').forEach(function(f, wi){
+        var w = SUNG[li][wi] || [wi * E, E];
+        f.style.transitionDelay = Math.round(bar + w[0]) + 'ms';
+        f.style.transitionDuration = Math.round(w[1]) + 'ms';
+        t = Math.max(t, bar + w[0] + w[1]);
       });
     });
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.add('sing'); }); });
