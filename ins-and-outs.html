@@ -30,7 +30,8 @@ main{padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) var(--e
 .side h3{color:var(--gray)}
 .sides{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gutter)}
 .side ul{list-style:none;margin:0;padding:0}
-.side li{padding-left:1em;text-indent:-1em}
+.side li{display:flex;gap:.55em}
+.side li::before{content:"";flex:none;width:.26em;height:.26em;border-radius:50%;background:currentColor;margin-top:calc((var(--row)*1em - .26em)/2)}
 @media (min-width:701px){main{padding-top:calc(var(--edge) + var(--row)*1em + var(--gap))}}
 @media (max-width:700px){
 :root{--edge:18px;--sidebar:18px;--img-w:100%}
