@@ -146,22 +146,29 @@
   .deep-title.in{opacity:1;}
   /* rising out of the water: the card brightens, blurs and drifts up as it fades */
   .deep-title.in.rise{opacity:0;filter:blur(14px) brightness(1.45);transform:translateY(-5%) scale(1.04);transition-timing-function:cubic-bezier(.2,.6,.3,1);}
-  /* the sound switch, top right, off until pressed */
+  /* the sound switch: a small speaker in the painting's top right corner, off until pressed */
   .sound-switch{
-    position:fixed;
-    top:var(--edge);
-    right:var(--edge);
-    z-index:5;
+    position:absolute;
+    top:10px;
+    right:10px;
+    z-index:6;
+    width:30px;
+    height:30px;
     margin:0;
-    padding:0;
+    padding:5px;
     border:0;
     background:none;
-    font:inherit;
-    line-height:var(--row);
-    color:inherit;
+    color:#fff;
+    line-height:0;
     cursor:pointer;
+    opacity:.85;
+    filter:drop-shadow(0 0 2px rgba(0,0,0,.5));
   }
-  .sound-switch:hover{opacity:.45;}
+  .sound-switch:hover{opacity:1;}
+  .sound-switch svg{width:20px;height:20px;display:block;}
+  .sound-switch .on{display:none;}
+  .sound-switch[aria-pressed="true"] .on{display:block;}
+  .sound-switch[aria-pressed="true"] .off{display:none;}
 
   .deep-hud{
     display:flex;
@@ -212,12 +219,10 @@
     }
     main{padding:var(--edge);}
     nav .links{margin-top:var(--gap);}
-    .sound-switch{position:absolute;}
   }
 </style>
 </head>
 <body>
-<button class="sound-switch" type="button" aria-pressed="false">sound off</button>
 
 <nav>
   <div class="group">
@@ -251,6 +256,7 @@
   <div class="frame">
     <img id="photo" src="libbie-frost-web.jpg" alt="Libbie Frost handwritten in blue brush lettering on a notepad">
     <canvas id="px" aria-hidden="true"></canvas>
+    <button class="sound-switch" type="button" aria-pressed="false" aria-label="sound off, press to turn on"><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
   </div>
 </main>
 
@@ -408,13 +414,15 @@
 </script>
 <script src="deep-end.js" defer></script>
 <script>
-  // sound is off until someone presses the switch; the press is the click browsers need before playing anything
+  // sound is off until someone presses the speaker; the press is the click browsers need before playing anything
   (function(){
     var b = document.querySelector('.sound-switch');
+    // keep presses on the speaker from painting or wiping the photo underneath
+    ['pointerdown', 'pointermove', 'dblclick'].forEach(function(ev){ b.addEventListener(ev, function(e){ e.stopPropagation(); }); });
     b.addEventListener('click', function(){
       var on = b.getAttribute('aria-pressed') !== 'true';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.textContent = on ? 'sound on' : 'sound off';
+      b.setAttribute('aria-label', on ? 'sound on, press to turn off' : 'sound off, press to turn on');
       if(window.DeepEnd && DeepEnd.sound) DeepEnd.sound.setOn(on);
     });
   })();
