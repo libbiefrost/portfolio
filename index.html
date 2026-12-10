@@ -359,6 +359,7 @@
     }
     stamp(x, y);
     lastX = x; lastY = y;
+    if(window.DeepEnd && DeepEnd.sound) DeepEnd.sound.paint(count / (cols * rows));
     check();
   }
 
@@ -375,6 +376,7 @@
     count = 0;
     ctx.clearRect(0, 0, W, H);
     painted = Object.create(null);
+    if(window.DeepEnd && DeepEnd.sound) DeepEnd.sound.paint(0);
   });
 
   if(img.complete) build(); else img.addEventListener('load', build);

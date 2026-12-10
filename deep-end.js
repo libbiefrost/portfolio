@@ -80,6 +80,162 @@
     return (ghostCache[ch] = s);
   }
 
+
+  // ---------- sound ----------
+  // plays your own track if a file called deep-end.mp3 sits next to index.html, and stays silent if there isn't one.
+  // change these to retime it. times are minutes:seconds into the track; volumes run from 0 (silent) to 1 (full).
+  var SOUND = {
+    file:      'deep-end.mp3',
+    loopStart: '2:23',   // while painting, the track loops from here...
+    cueTitle:  '2:43',   // ...to here. finishing the photo jumps here and "i'm off the deep end" starts filling
+    cueGame:   '2:49',   // the glitch hits and the game appears here
+    trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
+    paintMax:  .45,      // volume while painting rises from 0 to this as the photo fills in
+    title:     1,        // volume for the lyrics
+    play:      .35,      // under the game
+    paused:    .12,      // while paused
+    over:      .25       // on the game over screen
+  };
+
+  var sound = (function(){
+    function secs(v){ var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
+    var LOOP = secs(SOUND.loopStart), CUE_T = secs(SOUND.cueTitle), CUE_G = secs(SOUND.cueGame), END = secs(SOUND.trackEnd);
+    var audio = null, ac = null, gain = null, ok = typeof Audio !== 'undefined';
+    var phase = 'paint', vol = 0, phaseAt = 0, tick = 0, gestured = false, hidden = false;
+
+    function now(){ return (window.performance && performance.now()) || Date.now(); }
+    function active(){ return gestured || !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
+
+    function init(){
+      if(audio || !ok) return;
+      audio = new Audio();
+      audio.preload = 'auto';
+      audio.addEventListener('error', function(){ ok = false; });
+      audio.addEventListener('ended', function(){ if(phase === 'game'){ seek(CUE_G); go(); } });
+      audio.src = SOUND.file;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){
+        try{
+          ac = new AC();
+          gain = ac.createGain();
+          gain.gain.value = 0;
+          ac.createMediaElementSource(audio).connect(gain);
+          gain.connect(ac.destination);
+        }catch(e){ ac = gain = null; }
+      }
+      if(!gain) audio.volume = 0;
+      tick = setInterval(watch, 40);
+    }
+
+    function setVol(v, ramp){
+      vol = v;
+      if(!audio) return;
+      if(gain) gain.gain.setTargetAtTime(v, ac.currentTime, ramp == null ? .15 : ramp);
+      else audio.volume = Math.max(0, Math.min(1, v));
+    }
+    function seek(t){ try{ audio.currentTime = t; }catch(e){} }
+
+    // where the track should be right now, for when sound only becomes allowed partway through
+    function position(){
+      var el = (now() - phaseAt) / 1000;
+      if(phase === 'title') return CUE_T + el;
+      if(phase === 'game') return CUE_G + el % Math.max(1, END - CUE_G);
+      return LOOP;
+    }
+
+    function go(){
+      if(!audio || !ok || hidden || !vol || !active()) return null;
+      if(ac && ac.state === 'suspended') ac.resume();
+      if(!audio.paused) return null;
+      var pr = audio.play();
+      if(pr && pr.catch) pr.catch(function(){});
+      return pr;
+    }
+
+    // keep the painting loop inside its stretch, and the game inside its stretch
+    function watch(){
+      if(!audio || audio.paused) return;
+      var t = audio.currentTime;
+      if(phase === 'paint' && (t >= CUE_T - .03 || t < LOOP - .5)) seek(LOOP);
+      if(phase === 'game' && t >= END - .05) seek(CUE_G);
+    }
+
+    function kick(){
+      gestured = true;
+      if(!audio || !ok || !vol) return;
+      if(audio.paused){ seek(position()); go(); }
+      else if(ac && ac.state === 'suspended') ac.resume();
+    }
+    ['pointerdown', 'keydown', 'touchend'].forEach(function(ev){ document.addEventListener(ev, kick, true); });
+    document.addEventListener('visibilitychange', function(){
+      hidden = document.hidden;
+      if(!audio) return;
+      if(hidden) audio.pause(); else if(vol){ seek(position()); go(); }
+    });
+
+    return {
+      cues: {title: CUE_T, game: CUE_G},
+      // share of the photo painted, 0 to 1
+      paint: function(frac){
+        if(phase !== 'paint') return;
+        if(frac > 0) init();
+        if(!audio) return;
+        setVol(frac > 0 ? SOUND.paintMax * Math.min(1, frac / .97) : 0, .25);
+        if(vol && audio.paused && active() && !hidden){ seek(LOOP); go(); }
+        if(!vol && !audio.paused) audio.pause();
+      },
+      // jump to the lyric cue; onStart runs when the track is there (or straight away when there is no sound)
+      title: function(onStart){
+        phase = 'title'; phaseAt = now();
+        var fired = false;
+        function fire(){ if(!fired){ fired = true; phaseAt = now(); onStart(); } }
+        init();
+        if(!audio || !ok || !active()){ setVol(audio ? SOUND.title : 0, .02); fire(); return; }
+        setVol(SOUND.title, .02);
+        seek(CUE_T);
+        var pr = audio.paused ? go() : null;
+        if(pr && pr.then) pr.then(fire, fire);
+        else if(audio.seeking) audio.addEventListener('seeked', fire, {once: true});
+        else fire();
+        setTimeout(fire, 350);        // never hold the lyrics back for long
+      },
+      // about a second of signal cutting in and out, with a little crackle
+      glitch: function(ms){
+        if(!gain || !audio || audio.paused) return;
+        var t0 = ac.currentTime, end = t0 + ms / 1000, t = t0, g = gain.gain;
+        g.cancelScheduledValues(t0);
+        while(t < end - .12){
+          g.setValueAtTime(Math.random() < .45 ? 0 : SOUND.title * (.5 + Math.random() * .5), t);
+          t += .03 + Math.random() * .07;
+        }
+        g.setValueAtTime(SOUND.title, t);
+        try{
+          var n = Math.floor(ac.sampleRate * ms / 1000), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+          for(var i = 0; i < n; i++) d[i] = Math.random() < .02 ? (Math.random() * 2 - 1) : (Math.random() * 2 - 1) * .08;
+          var src = ac.createBufferSource(), cg = ac.createGain(), hp = ac.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = 2500;
+          cg.gain.value = .06 * SOUND.title;
+          src.buffer = buf; src.connect(hp); hp.connect(cg); cg.connect(ac.destination);
+          src.start();
+        }catch(e){}
+      },
+      game: function(){ phase = 'game'; phaseAt = now(); setVol(SOUND.play, .6); go(); },
+      // follows the game's state: playing, paused, game over
+      state: function(st){
+        if(phase !== 'game') return;
+        var v = st === 'paused' ? SOUND.paused : st === 'over' ? SOUND.over : SOUND.play;
+        if(v !== vol) setVol(v, .4);
+      },
+      // leaving the game: fade out and wait for the next painting
+      exit: function(){
+        phase = 'paint';
+        if(!audio) return;
+        setVol(0, .3);
+        setTimeout(function(){ if(phase === 'paint' && !vol) audio.pause(); }, 900);
+      }
+    };
+  })();
+
   function start(opts){
     var frame = opts.frame, cv = opts.canvas, pool = opts.pool;
     var ctx = cv.getContext('2d');
@@ -568,6 +724,7 @@
       var dt = last ? Math.min(.05, (t - last) / 1000) : 0;
       last = t;
       update(dt); draw(); renderHud();
+      sound.state(state);
       raf = requestAnimationFrame(loop);
     }
 
@@ -588,6 +745,7 @@
       pad && pad.parentNode && pad.parentNode.removeChild(pad);
       timers.forEach(clearTimeout);
       cancelAnimationFrame(glitchRaf);
+      sound.exit();
       if(opts.onExit) opts.onExit();
     }
 
@@ -610,25 +768,30 @@
 
     // each word fills in on the beat of the chorus: 96 bpm, so a beat is 625 ms and an eighth is about 312.
     // each line is one bar: three quick eighths, a word on the beat, then the last word held.
-    var BEAT = 625, E = BEAT / 2, LEAD = 500, timers = [];
+    // the lyrics start at the track's cueTitle and the game appears at its cueGame.
+    var BEAT = 625, E = BEAT / 2, timers = [];
     var SUNG = [
       [[0, E], [E, E], [2 * E, E], [3 * E, BEAT], [3 * E + BEAT, 1.3 * BEAT]],   // i'm  off  the  deep  end...
       [[0, E], [E, E], [2 * E, E], [3 * E, BEAT], [3 * E + BEAT, 1.3 * BEAT]]    // watch  as  i  dive  in...
     ];
-    var t = LEAD;
     card.querySelectorAll('p').forEach(function(p, li){
-      var bar = LEAD + li * 4 * BEAT;
+      var bar = li * 4 * BEAT;
       p.querySelectorAll('.kf').forEach(function(f, wi){
         var w = SUNG[li][wi] || [wi * E, E];
         f.style.transitionDelay = Math.round(bar + w[0]) + 'ms';
         f.style.transitionDuration = Math.round(w[1]) + 'ms';
-        t = Math.max(t, bar + w[0] + w[1]);
       });
     });
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.classList.add('sing'); }); });
 
-    var GLITCH_AT = t + 450, GLITCH = 1000;
-    timers.push(setTimeout(function(){ if(running) glitch(); }, GLITCH_AT));
+    var GAME_AT = Math.max(5000, (sound.cues.game - sound.cues.title) * 1000), GLITCH = 1000;
+    timers.push(setTimeout(function(){
+      if(!running) return;
+      sound.title(function(){
+        if(!running) return;
+        card.classList.add('sing');
+        timers.push(setTimeout(function(){ if(running) glitch(); }, GAME_AT - GLITCH));
+      });
+    }, 450));                                       // once the blue card has faded in
 
     // about a second of broken signal in the site's blues, built from slices of the game underneath
     function glitch(){
@@ -638,6 +801,7 @@
       gx.setTransform(dpr, 0, 0, dpr, 0, 0);
       gx.imageSmoothingEnabled = false;
       card.classList.add('glitch');
+      sound.glitch(GLITCH);
       var BLUES = ['rgb(12,30,84)', 'rgb(32,86,200)', 'rgb(60,140,230)', 'rgb(120,200,250)', 'rgb(220,240,255)', 'rgb(40,110,220)'];
       var k = cv.width / W, start = null;
       function rnd(a, b){ return a + Math.random() * (b - a); }
@@ -697,6 +861,7 @@
     function done(){
       if(card.parentNode) card.parentNode.removeChild(card);
       if(!running) return;
+      sound.game();
       state = 'ready'; wait = 1.6;
       msg = touch ? 'swipe to swim' : 'arrow keys to swim';
       try{ cv.focus({preventScroll: true}); }catch(err){}
@@ -705,5 +870,5 @@
     return {stop: stop};
   }
 
-  window.DeepEnd = {start: start, maze: MAZE};
+  window.DeepEnd = {start: start, maze: MAZE, sound: sound};
 })();
