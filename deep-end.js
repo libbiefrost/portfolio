@@ -92,9 +92,9 @@
     trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
     paintMax:  .45,      // volume while painting rises from 0 to this as the photo fills in
     title:     1,        // volume for the lyrics
-    play:      .35,      // under the game
-    paused:    .12,      // while paused
-    over:      .25       // on the game over screen
+    play:      .1,       // under the game, kept very quiet
+    paused:    .04,      // while paused
+    over:      .08       // on the game over screen
   };
 
   var sound = (function(){
