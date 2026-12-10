@@ -39,6 +39,8 @@ main{padding:var(--edge) max(var(--edge),env(safe-area-inset-right,0px)) var(--e
 .quotes figure{margin:0}
 .quotes blockquote{margin:0;font-style:normal}
 .quotes figcaption{margin-top:.25em;font-style:normal}
+@media (min-width:701px){main{padding-top:calc(var(--edge) + var(--row)*1em + var(--gap))}.col{width:40em;max-width:100%}}
+.intro{text-wrap:balance;max-width:34em}
 @media (max-width:700px){
 :root{--edge:18px;--sidebar:18px;--img-w:100%}
 body{font-size:17px}
