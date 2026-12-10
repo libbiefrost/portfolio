@@ -82,16 +82,16 @@
 
 
   // ---------- sound ----------
-  // plays your own track if a file called deep-end.mp3 sits next to index.html, and stays silent if there isn't one.
+  // plays your own track (deep-end.mp3 next to index.html) once someone turns sound on with the
+  // "sound off" switch in the top right. it stays silent while painting and starts with the lyrics.
   // change these to retime it. times are minutes:seconds into the track; volumes run from 0 (silent) to 1 (full).
   var SOUND = {
     file:      'deep-end.mp3',
-    loopStart: '2:23',   // while painting, the track loops from here...
-    cueTitle:  '2:43',   // ...to here. finishing the photo jumps here and "i'm off the deep end" starts filling
-    cueGame:   '2:49',   // the glitch hits and the game appears here
+    cueTitle:  '2:43',   // finishing the photo starts the track here, as "i'm off the deep end" fills in
+    cueGame:   '2:49',   // the game has surfaced by here
     trackEnd:  '3:35',   // if the game is still going here, the track goes back to cueGame
-    paintMax:  .45,      // volume while painting rises from 0 to this as the photo fills in
-    title:     1,        // volume for the lyrics
+    fadeIn:    4,        // seconds the track takes to swell from soft to full at the lyrics
+    title:     1,        // volume for the lyrics, once it has swelled
     play:      .1,       // under the game, kept very quiet
     paused:    .04,      // while paused
     over:      .08       // on the game over screen
@@ -99,12 +99,11 @@
 
   var sound = (function(){
     function secs(v){ var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
-    var LOOP = secs(SOUND.loopStart), CUE_T = secs(SOUND.cueTitle), CUE_G = secs(SOUND.cueGame), END = secs(SOUND.trackEnd);
+    var CUE_T = secs(SOUND.cueTitle), CUE_G = secs(SOUND.cueGame), END = secs(SOUND.trackEnd);
     var audio = null, ac = null, gain = null, ok = typeof Audio !== 'undefined';
-    var phase = 'paint', vol = 0, phaseAt = 0, tick = 0, gestured = false, hidden = false;
+    var on = false, phase = 'idle', vol = 0, phaseAt = 0, hidden = false;
 
     function now(){ return (window.performance && performance.now()) || Date.now(); }
-    function active(){ return gestured || !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
 
     function init(){
       if(audio || !ok) return;
@@ -124,116 +123,93 @@
         }catch(e){ ac = gain = null; }
       }
       if(!gain) audio.volume = 0;
-      tick = setInterval(watch, 40);
+      setInterval(function(){
+        if(audio && !audio.paused && phase === 'game' && audio.currentTime >= END - .05) seek(CUE_G);
+      }, 100);
     }
 
     function setVol(v, ramp){
       vol = v;
       if(!audio) return;
-      if(gain) gain.gain.setTargetAtTime(v, ac.currentTime, ramp == null ? .15 : ramp);
-      else audio.volume = Math.max(0, Math.min(1, v));
+      if(gain){
+        var g = gain.gain, t = ac.currentTime;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        g.linearRampToValueAtTime(v, t + Math.max(.02, ramp == null ? .3 : ramp));
+      }else audio.volume = Math.max(0, Math.min(1, v));
     }
     function seek(t){ try{ audio.currentTime = t; }catch(e){} }
 
-    // where the track should be right now, for when sound only becomes allowed partway through
+    // where the track should be right now, for when sound is turned on partway through
     function position(){
       var el = (now() - phaseAt) / 1000;
       if(phase === 'title') return CUE_T + el;
-      if(phase === 'game') return CUE_G + el % Math.max(1, END - CUE_G);
-      return LOOP;
+      return CUE_G + el % Math.max(1, END - CUE_G);
     }
+    // the volume for this moment of the lyrics' swell
+    function titleVol(){ return SOUND.title * Math.min(1, .08 + (now() - phaseAt) / 1000 / SOUND.fadeIn); }
 
     function go(){
-      if(!audio || !ok || hidden || !vol || !active()) return null;
+      if(!audio || !ok || !on || hidden) return null;
       if(ac && ac.state === 'suspended') ac.resume();
       if(!audio.paused) return null;
       var pr = audio.play();
       if(pr && pr.catch) pr.catch(function(){});
       return pr;
     }
-
-    // keep the painting loop inside its stretch, and the game inside its stretch
-    function watch(){
-      if(!audio || audio.paused) return;
-      var t = audio.currentTime;
-      if(phase === 'paint' && (t >= CUE_T - .03 || t < LOOP - .5)) seek(LOOP);
-      if(phase === 'game' && t >= END - .05) seek(CUE_G);
+    function quiet(){
+      if(!audio) return;
+      setVol(0, .4);
+      setTimeout(function(){ if(!vol && audio) audio.pause(); }, 500);
     }
 
-    function kick(){
-      gestured = true;
-      if(!audio || !ok || !vol) return;
-      if(audio.paused){ seek(position()); go(); }
-      else if(ac && ac.state === 'suspended') ac.resume();
-    }
-    ['pointerdown', 'keydown', 'touchend'].forEach(function(ev){ document.addEventListener(ev, kick, true); });
     document.addEventListener('visibilitychange', function(){
       hidden = document.hidden;
-      if(!audio) return;
-      if(hidden) audio.pause(); else if(vol){ seek(position()); go(); }
+      if(!audio || !on || phase === 'idle') return;
+      if(hidden) audio.pause(); else { seek(position()); go(); }
     });
 
-    return {
+    var api = {
       cues: {title: CUE_T, game: CUE_G},
-      // share of the photo painted, 0 to 1
-      paint: function(frac){
-        if(phase !== 'paint') return;
-        if(frac > 0) init();
-        if(!audio) return;
-        setVol(frac > 0 ? SOUND.paintMax * Math.min(1, frac / .97) : 0, .25);
-        if(vol && audio.paused && active() && !hidden){ seek(LOOP); go(); }
-        if(!vol && !audio.paused) audio.pause();
+      isOn: function(){ return on; },
+      // the switch in the top right. its press is the click browsers need before any sound can play.
+      setOn: function(v){
+        on = !!v;
+        if(!on){ quiet(); return; }
+        init();
+        if(ac && ac.state === 'suspended') ac.resume();
+        if(phase === 'title'){ seek(position()); go(); setVol(titleVol(), .3); setVol(SOUND.title, Math.max(.3, SOUND.fadeIn - (now() - phaseAt) / 1000)); }
+        else if(phase === 'game'){ seek(position()); go(); setVol(SOUND.play, .6); }
       },
-      // jump to the lyric cue; onStart runs when the track is there (or straight away when there is no sound)
+      // the photo is done: start the track at the lyric cue, swelling from soft to full.
+      // onStart runs when the track is there (straight away when sound is off).
       title: function(onStart){
         phase = 'title'; phaseAt = now();
         var fired = false;
         function fire(){ if(!fired){ fired = true; phaseAt = now(); onStart(); } }
+        if(!on){ fire(); return; }
         init();
-        if(!audio || !ok || !active()){ setVol(audio ? SOUND.title : 0, .02); fire(); return; }
-        setVol(SOUND.title, .02);
+        if(!audio || !ok){ fire(); return; }
+        setVol(SOUND.title * .08, .02);
         seek(CUE_T);
-        var pr = audio.paused ? go() : null;
-        if(pr && pr.then) pr.then(fire, fire);
-        else if(audio.seeking) audio.addEventListener('seeked', fire, {once: true});
-        else fire();
-        setTimeout(fire, 350);        // never hold the lyrics back for long
+        var pr = go();
+        if(pr && pr.then) pr.then(fire, fire); else fire();
+        setTimeout(fire, 350);           // never hold the lyrics back for long
+        setTimeout(function(){ if(phase === 'title' && on) setVol(SOUND.title, SOUND.fadeIn); }, 30);
       },
-      // about a second of signal cutting in and out, with a little crackle
-      glitch: function(ms){
-        if(!gain || !audio || audio.paused) return;
-        var t0 = ac.currentTime, end = t0 + ms / 1000, t = t0, g = gain.gain;
-        g.cancelScheduledValues(t0);
-        while(t < end - .12){
-          g.setValueAtTime(Math.random() < .45 ? 0 : SOUND.title * (.5 + Math.random() * .5), t);
-          t += .03 + Math.random() * .07;
-        }
-        g.setValueAtTime(SOUND.title, t);
-        try{
-          var n = Math.floor(ac.sampleRate * ms / 1000), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-          for(var i = 0; i < n; i++) d[i] = Math.random() < .02 ? (Math.random() * 2 - 1) : (Math.random() * 2 - 1) * .08;
-          var src = ac.createBufferSource(), cg = ac.createGain(), hp = ac.createBiquadFilter();
-          hp.type = 'highpass'; hp.frequency.value = 2500;
-          cg.gain.value = .06 * SOUND.title;
-          src.buffer = buf; src.connect(hp); hp.connect(cg); cg.connect(ac.destination);
-          src.start();
-        }catch(e){}
-      },
-      game: function(){ phase = 'game'; phaseAt = now(); setVol(SOUND.play, .6); go(); },
+      // rising out of the water: ease down to the quiet game level over the fade
+      surface: function(ms){ if(on && phase === 'title') setVol(SOUND.play, ms / 1000); },
+      game: function(){ phase = 'game'; phaseAt = now(); if(on){ setVol(SOUND.play, .4); go(); } },
       // follows the game's state: playing, paused, game over
       state: function(st){
-        if(phase !== 'game') return;
+        if(phase !== 'game' || !on) return;
         var v = st === 'paused' ? SOUND.paused : st === 'over' ? SOUND.over : SOUND.play;
         if(v !== vol) setVol(v, .4);
       },
-      // leaving the game: fade out and wait for the next painting
-      exit: function(){
-        phase = 'paint';
-        if(!audio) return;
-        setVol(0, .3);
-        setTimeout(function(){ if(phase === 'paint' && !vol) audio.pause(); }, 900);
-      }
+      // leaving the game: fade out until the next dive
+      exit: function(){ phase = 'idle'; quiet(); }
     };
+    return api;
   })();
 
   function start(opts){
@@ -742,14 +718,14 @@
       cv.removeAttribute('tabindex');
       hud.parentNode && hud.parentNode.removeChild(hud);
       card.parentNode && card.parentNode.removeChild(card);
+      cv.style.transition = cv.style.filter = cv.style.transform = '';
       pad && pad.parentNode && pad.parentNode.removeChild(pad);
       timers.forEach(clearTimeout);
-      cancelAnimationFrame(glitchRaf);
       sound.exit();
       if(opts.onExit) opts.onExit();
     }
 
-    // ---------- the title card: karaoke lyrics on blue, a blue glitch, then the maze ----------
+    // ---------- the title card: karaoke lyrics on blue, a rise to the surface, then the maze ----------
     var LYRICS = ['i’m off the deep end', 'watch as i dive in'];
     var card = document.createElement('div');
     card.className = 'deep-title';
@@ -757,7 +733,7 @@
       return '<p>' + l.split(' ').map(function(w){
         return '<span class="kw"><span class="kb">' + w + '</span><span class="kf" aria-hidden="true">' + w + '</span></span>';
       }).join(' ') + '</p>';
-    }).join('') + '<canvas class="kg" aria-hidden="true"></canvas>';
+    }).join('');
     frame.appendChild(card);
     layout();
     newGame();
@@ -783,83 +759,35 @@
       });
     });
 
-    var GAME_AT = Math.max(5000, (sound.cues.game - sound.cues.title) * 1000), GLITCH = 500;      // the glitch is half a second, ending right as the game appears
+    var GAME_AT = Math.max(5000, (sound.cues.game - sound.cues.title) * 1000), RISE = 1400;
     timers.push(setTimeout(function(){
       if(!running) return;
       sound.title(function(){
         if(!running) return;
         card.classList.add('sing');
-        timers.push(setTimeout(function(){ if(running) glitch(); }, GAME_AT - GLITCH));
+        timers.push(setTimeout(function(){ if(running) rise(); }, GAME_AT - RISE));
       });
     }, 450));                                       // once the blue card has faded in
 
-    // about a second of broken signal in the site's blues, built from slices of the game underneath
-    function glitch(){
-      var g = card.querySelector('.kg'), gx = g.getContext('2d');
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      g.width = Math.round(W * dpr); g.height = Math.round(H * dpr);
-      gx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      gx.imageSmoothingEnabled = false;
-      card.classList.add('glitch');
-      sound.glitch(GLITCH);
-      var BLUES = ['rgb(12,30,84)', 'rgb(32,86,200)', 'rgb(60,140,230)', 'rgb(120,200,250)', 'rgb(220,240,255)', 'rgb(40,110,220)'];
-      var k = cv.width / W, start = null;
-      function rnd(a, b){ return a + Math.random() * (b - a); }
-      function frameG(ts){
-        if(!running) return;
-        if(start === null) start = ts;
-        var p = (ts - start) / GLITCH;
-        if(p >= 1){ done(); return; }
-        var calm = Math.max(0, (p - .55) / .45);          // the signal settles toward the end
-        gx.fillStyle = BLUES[1];
-        gx.fillRect(0, 0, W, H);
-        gx.globalAlpha = .35 + calm * .65;
-        gx.drawImage(cv, 0, 0, W, H);
-        gx.globalAlpha = 1;
-        // torn horizontal slices of the scene, shoved sideways
-        var n = Math.round(18 * (1 - calm) + 3);
-        for(var i = 0; i < n; i++){
-          var y = rnd(0, H), h = rnd(2, H * .09), dx = rnd(-1, 1) * W * .12 * (1 - calm);
-          gx.drawImage(cv, 0, y * k, cv.width, h * k, dx, y, W, h);
-          if(Math.random() < .45){
-            gx.globalAlpha = rnd(.35, .8);
-            gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
-            gx.fillRect(dx < 0 ? 0 : dx, y, rnd(W * .2, W), h);
-            gx.globalAlpha = 1;
-          }
-        }
-        // smeared diagonal bands of colour
-        var bands = Math.round(4 * (1 - calm));
-        for(var j = 0; j < bands; j++){
-          var x0 = rnd(-W * .3, W), bw = rnd(W * .04, W * .16), sk = rnd(-.6, .6) * H;
-          gx.globalAlpha = rnd(.25, .55);
-          gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
-          gx.beginPath();
-          gx.moveTo(x0, 0); gx.lineTo(x0 + bw, 0); gx.lineTo(x0 + bw + sk, H); gx.lineTo(x0 + sk, H);
-          gx.closePath(); gx.fill();
-        }
-        gx.globalAlpha = 1;
-        // broken pixel rows
-        var bs = Math.max(4, Math.round(T / 3)), rowsN = Math.round(6 * (1 - calm));
-        for(var b2 = 0; b2 < rowsN; b2++){
-          var ry = Math.round(rnd(0, H) / bs) * bs;
-          for(var x = 0; x < W; x += bs){
-            if(Math.random() < .5) continue;
-            gx.fillStyle = BLUES[(Math.random() * BLUES.length) | 0];
-            gx.fillRect(x, ry, bs, bs);
-          }
-        }
-        // scanlines
-        gx.fillStyle = 'rgba(12,30,84,' + (.28 * (1 - calm) + .06) + ')';
-        for(var sy = 0; sy < H; sy += 3) gx.fillRect(0, sy, W, 1);
-        glitchRaf = requestAnimationFrame(frameG);
-      }
-      glitchRaf = requestAnimationFrame(frameG);
+    // coming up out of the water: the blue card brightens, blurs and drifts up as it fades,
+    // while the maze underneath comes into focus like the surface does when you break through it
+    function rise(){
+      sound.surface(RISE);
+      cv.style.transition = 'none';
+      cv.style.filter = 'blur(10px) brightness(1.25)';
+      cv.style.transform = 'scale(1.03)';
+      void cv.offsetWidth;
+      cv.style.transition = 'filter ' + RISE + 'ms cubic-bezier(.2,.6,.3,1), transform ' + RISE + 'ms cubic-bezier(.2,.6,.3,1)';
+      cv.style.filter = 'blur(0) brightness(1)';
+      cv.style.transform = 'scale(1)';
+      card.style.transitionDuration = RISE + 'ms';
+      card.classList.add('rise');
+      timers.push(setTimeout(done, RISE));
     }
-    var glitchRaf = 0;
 
     function done(){
       if(card.parentNode) card.parentNode.removeChild(card);
+      cv.style.transition = cv.style.filter = cv.style.transform = '';
       if(!running) return;
       sound.game();
       state = 'ready'; wait = 1.6;
